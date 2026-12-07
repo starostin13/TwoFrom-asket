@@ -160,6 +160,13 @@ namespace ArmyGeneratorMaui.ViewModels
                     unit.PropertyChanged -= Unit_PropertyChanged;
                     Units.Remove(unit);
                 }
+                var oldUnitsByName = old.units.ToLookup(unit => unit.Name, StringComparer.Ordinal);
+                foreach (var unit in faction.units)
+                {
+                    var previous = oldUnitsByName[unit.Name].FirstOrDefault();
+                    if (previous != null)
+                        unit.AvailableCount = previous.AvailableCount;
+                }
                 Factions[index] = faction;
             }
             foreach (var unit in faction.units)
