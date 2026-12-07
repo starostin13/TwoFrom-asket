@@ -14,53 +14,36 @@
                         ItemsSource="{Binding Rosters}"
                         SelectedItem="{Binding SelectedRoster, Mode=TwoWay}"
                         SelectionMode="Single">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="4" />
+            </CollectionView.ItemsLayout>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Border Stroke="#D0D0D0"
-                            StrokeShape="RoundRectangle 8"
-                            Padding="12"
-                            Margin="0,0,0,10"
-                            BackgroundColor="#F0F0F0">
-                        <VerticalStackLayout Spacing="8">
-                            <Label Text="{Binding Price, StringFormat='Roster - {0:N0} pts'}"
-                                   FontSize="18"
-                                   FontAttributes="Bold"/>
-                            <Label Text="{Binding Detachments, StringFormat='Detachment: {0}'}"/>
-                            <Button Text="Copy to clipboard"
-                                    HorizontalOptions="Start"
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.CopyRosterCommand}"
-                                    CommandParameter="{Binding .}"/>
-                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ArmyList}"
-                                                 Spacing="4">
-                                <BindableLayout.ItemTemplate>
-                                    <DataTemplate>
-                                        <Grid Padding="6" ColumnSpacing="10">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="60"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Label Grid.Column="0"
-                                                   Text="{Binding Price}"
-                                                   FontAttributes="Bold"
-                                                   VerticalTextAlignment="Center"
-                                                   FontSize="14"/>
-                                            <Label Grid.Column="1"
-                                                   Text="{Binding Name}"
-                                                   FontSize="12"
-                                                   VerticalTextAlignment="Center"/>
-                                            <Label Grid.Column="2"
-                                                   Text="{Binding Enchasment}"
-                                                   FontSize="10"
-                                                   FontAttributes="Italic"
-                                                   VerticalTextAlignment="Center"
-                                                   TextColor="#666666"/>
+                    <VerticalStackLayout Style="{StaticResource SelectableRosterStyle}"
+                                         Padding="12" Spacing="8">
+                        <Label Text="{Binding Price, StringFormat='Roster - {0:N0} pts'}"
+                               FontSize="18"
+                               FontAttributes="Bold"/>
+                        <Label Text="{Binding Detachments, StringFormat='Detachment: {0}'}"/>
+                        <Button Text="Copy to clipboard"
+                                HorizontalOptions="Start"
+                                Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.CopyRosterCommand}"
+                                CommandParameter="{Binding .}"/>
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding ArmyList}"
+                                             Spacing="4">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate>
+                                    <VerticalStackLayout>
+                                        <Grid Style="{StaticResource UnitHeaderStyle}" ColumnDefinitions="*,Auto">
+                                            <Label Text="{Binding Name}" Style="{StaticResource UnitNameStyle}" />
+                                            <Label Grid.Column="1" Text="{Binding Price, StringFormat='{0} pts'}" Style="{StaticResource UnitPointsStyle}" />
                                         </Grid>
-                                    </DataTemplate>
-                                </BindableLayout.ItemTemplate>
-                            </VerticalStackLayout>
+                                        <Label Text="{Binding Enchasment}" Style="{StaticResource EnhancementTextStyle}" />
+                                    </VerticalStackLayout>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
                         </VerticalStackLayout>
-                    </Border>
+                    </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

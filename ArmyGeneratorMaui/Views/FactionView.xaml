@@ -6,21 +6,26 @@
              xmlns:viewModel="using:ArmyGeneratorMaui.ViewModels">
     <VerticalStackLayout>
         <CollectionView ItemsSource="{Binding Units}">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="4" />
+            </CollectionView.ItemsLayout>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <Frame>
-                        <Frame.GestureRecognizers>
+                    <VerticalStackLayout BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <VerticalStackLayout.GestureRecognizers>
                             <SwipeGestureRecognizer Direction="Left" Swiped="OnUnitSwiped" />
                             <SwipeGestureRecognizer Direction="Right" Swiped="OnUnitSwiped" />
-                        </Frame.GestureRecognizers>
-                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
-                            <Label Grid.Column="0" Text="{Binding Name}" VerticalOptions="Center" />
-                            <Label Grid.Column="1" Text="{Binding Price}" VerticalOptions="Center" />
-                            <Button Grid.Column="2" Text="−" Clicked="DecreaseCount" IsVisible="{Binding ShowCountButtons, Source={x:Reference FactionRoot}}" SemanticProperties.Description="Decrease available count" />
-                            <Label Grid.Column="3" Text="{Binding AvailableCount}" VerticalOptions="Center" />
-                            <Button Grid.Column="4" Text="+" Clicked="IncreaseCount" IsVisible="{Binding ShowCountButtons, Source={x:Reference FactionRoot}}" SemanticProperties.Description="Increase available count" />
+                        </VerticalStackLayout.GestureRecognizers>
+                        <Grid Style="{StaticResource UnitHeaderStyle}" ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding Name}" Style="{StaticResource UnitNameStyle}" />
+                            <Label Grid.Column="1" Text="{Binding Price, StringFormat='{0} pts'}" Style="{StaticResource UnitPointsStyle}" />
                         </Grid>
-                    </Frame>
+                        <HorizontalStackLayout Padding="8,4" Spacing="8" HorizontalOptions="End">
+                            <Button Text="−" Clicked="DecreaseCount" SemanticProperties.Description="Decrease available count" />
+                            <Label Text="{Binding AvailableCount}" VerticalOptions="Center" />
+                            <Button Text="+" Clicked="IncreaseCount" SemanticProperties.Description="Increase available count" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

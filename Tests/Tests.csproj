@@ -20,7 +20,7 @@
     <Compile Include="..\ArmyGeneratorMaui\JsonFactionReader.cs" Link="JsonFactionReader.cs" />
     <Compile Include="..\ArmyGeneratorMaui\MunitorumParser.cs" Link="MunitorumParser.cs" />
     <Compile Include="..\ArmyGeneratorMaui\JsonRosterGenerator.cs" Link="JsonRosterGenerator.cs" />
-    <Compile Include="..\ArmyGeneratorMaui\Views\UnitCountButtonVisibility.cs" Link="UnitCountButtonVisibility.cs" />
+    <None Include="..\ArmyGeneratorMaui\Views\FactionView.xaml" Link="FactionView.xaml" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\ConsoleApp\ConsoleApp.csproj" />
     <None Include="..\ConsoleApp\Data\GreyKnights copy.json" Link="GreyKnights copy.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

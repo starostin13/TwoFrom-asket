@@ -6,14 +6,7 @@ namespace ArmyGeneratorMaui.Views;
 
 public partial class FactionView : ContentView
 {
-    public static readonly BindableProperty ShowCountButtonsProperty = BindableProperty.Create(
-        nameof(ShowCountButtons), typeof(bool), typeof(FactionView), false);
-
-    public bool ShowCountButtons
-    {
-        get => (bool)GetValue(ShowCountButtonsProperty);
-        private set => SetValue(ShowCountButtonsProperty, value);
-    }
+    private bool hasMouse;
 
 #if ANDROID
     private MainActivity activity;
@@ -34,7 +27,7 @@ public partial class FactionView : ContentView
         if (activity != null)
             activity.MouseAvailabilityChanged += OnMouseAvailabilityChanged;
 #endif
-        UpdateCountButtonVisibility();
+        UpdateMouseAvailability();
     }
 
     private void OnUnloaded(object sender, EventArgs e)
@@ -48,27 +41,25 @@ public partial class FactionView : ContentView
 #endif
     }
 
-    private void OnViewSizeChanged(object sender, EventArgs e) => UpdateCountButtonVisibility();
+	private void OnViewSizeChanged(object sender, EventArgs e) => UpdateMouseAvailability();
 
 #if ANDROID
-    private void OnMouseAvailabilityChanged(object sender, EventArgs e) => UpdateCountButtonVisibility();
+	private void OnMouseAvailabilityChanged(object sender, EventArgs e) => UpdateMouseAvailability();
 #endif
 
-    private void UpdateCountButtonVisibility()
-    {
+	private void UpdateMouseAvailability()
+	{
 #if WINDOWS
-        var hasMouse = new MouseCapabilities().MousePresent != 0;
-        ShowCountButtons = UnitCountButtonVisibility.ShouldShow(hasMouse);
+		hasMouse = new MouseCapabilities().MousePresent != 0;
 #elif ANDROID
-        ShowCountButtons = activity != null &&
-                           UnitCountButtonVisibility.ShouldShow(activity.IsMouseConnected);
+		hasMouse = activity != null && activity.IsMouseConnected;
 #endif
-    }
+	}
 
 	private void OnUnitSwiped(object sender, SwipedEventArgs e)
 	{
-        if (ShowCountButtons)
-            return;
+		if (hasMouse)
+			return;
 
 		var unit = (Unit)((BindableObject)sender).BindingContext;
 		if (e.Direction == SwipeDirection.Left)
