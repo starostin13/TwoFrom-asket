@@ -16,7 +16,7 @@ namespace ArmyGeneratorMaui.ViewModels
         [ObservableProperty]
         private int maxSizeOfRoster;
         [ObservableProperty]
-        private ObservableCollection<Faction> selectedFactions;
+        private Faction selectedFaction;
         [ObservableProperty]
         private ObservableCollection<Unit> units;
 
@@ -27,14 +27,16 @@ namespace ArmyGeneratorMaui.ViewModels
             Enchasments = new ObservableCollection<Enchasment>();
             Factions = new ObservableCollection<Faction>();
             PathToFile = Path.Combine(FileSystem.Current.AppDataDirectory, "AllFactions.txt");
-            selectedFactions = new ObservableCollection<Faction>();
             uploadIndexFileCommand = new AsyncRelayCommand(UploadIndexFile);
-            factions.CollectionChanged += Factions_CollectionChanged;
 
-            foreach (var un in ReadAlreadyParsedFiles())
+            foreach (var faction in ReadAlreadyParsedFiles())
             {
-                factions.Add(un);
+                faction.PropertyChanged += Faction_PropertyChanged;
+                Factions.Add(faction);
+                foreach (var unit in faction.units)
+                    AddUnit(unit);
             }
+            factions.CollectionChanged += Factions_CollectionChanged;
         }
 
         private void SelectedFactions_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -43,9 +45,45 @@ namespace ArmyGeneratorMaui.ViewModels
             //foreach(var unit in Factions.Select())
         }
 
+        private void AddUnit(Unit unit)
+        {
+            unit.PropertyChanged += Unit_PropertyChanged;
+            Units.Add(unit);
+        }
+
+        private void Unit_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Unit.AvailableCount))
+                SaveFactions();
+        }
+
+        private void Faction_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(Faction.IsSelected))
+                SaveFactions();
+        }
+
         private void Factions_CollectionChanged(object sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
-            File.WriteAllTextAsync(PathToFile, JsonConvert.SerializeObject(Factions));
+            if (e.OldItems != null)
+                foreach (Faction old in e.OldItems)
+                    old.PropertyChanged -= Faction_PropertyChanged;
+            if (e.NewItems != null)
+                foreach (Faction added in e.NewItems)
+                    added.PropertyChanged += Faction_PropertyChanged;
+            SaveFactions();
+        }
+
+        private void SaveFactions()
+        {
+            try
+            {
+                File.WriteAllText(PathToFile, JsonConvert.SerializeObject(Factions));
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine($"Save failed: {ex}");
+            }
         }
 
         [RelayCommand]
@@ -74,24 +112,84 @@ namespace ArmyGeneratorMaui.ViewModels
             // must be reworked https://github.com/starostin13/TwoFrom-asket/issues/11
         }
 
+        [ObservableProperty]
+        private string importStatus;
+
+        [RelayCommand]
+        private async Task ImportFromMunitorum()
+        {
+            try
+            {
+                var progress = new Progress<string>(message => ImportStatus = message);
+                var (imported, failed) = await Task.Run(() => MunitorumImporter.ImportAllAsync(
+                    faction => MainThread.InvokeOnMainThreadAsync(() => ReplaceOrAddFaction(faction)),
+                    progress));
+
+                ImportStatus = $"Imported factions: {imported}";
+                if (failed.Count > 0)
+                    await Application.Current.MainPage.DisplayAlert("Import incomplete", "Failed: " + string.Join(", ", failed), "OK");
+            }
+            catch (Exception ex)
+            {
+                ImportStatus = $"Import failed: {ex.Message}";
+            }
+        }
+
+        private static string NormalizeName(string name)
+            => new string((name ?? string.Empty).Where(char.IsLetterOrDigit).ToArray()).ToLowerInvariant();
+
+        private void ReplaceOrAddFaction(Faction faction)
+        {
+            var key = NormalizeName(faction.FactionName);
+            var index = Factions.ToList().FindIndex(f => NormalizeName(f.FactionName) == key);
+            if (index < 0)
+            {
+                Factions.Add(faction);
+            }
+            else
+            {
+                var old = Factions[index];
+                faction.IsSelected = old.IsSelected;
+                faction.IsExpanded = old.IsExpanded;
+                if (ReferenceEquals(SelectedFaction, old))
+                    SelectedFaction = null;
+                foreach (var unit in old.units)
+                {
+                    unit.PropertyChanged -= Unit_PropertyChanged;
+                    Units.Remove(unit);
+                }
+                Factions[index] = faction;
+            }
+            foreach (var unit in faction.units)
+                AddUnit(unit);
+        }
+
         [RelayCommand]
         private async Task<Faction> UploadIndexFile()
         {
-            var result = await FileManagerHelper.GetFactionFromPdfAsync();
-            
-            if (result != null)
+            try
             {
-                if (!Factions.Select(f => f.FactionName).Contains(result.FactionName))
-                {
-                    Factions.Add(result);
-                    foreach (var unit in result.units)
-                    {
-                        Units.Add(unit);
-                    }
-                }
-            }
+                var result = await FileManagerHelper.GetFactionFromPdfAsync();
+                if (result == null)
+                    return null;
 
-            return result;
+                if (Factions.Any(f => string.Equals(f.FactionName, result.FactionName, StringComparison.OrdinalIgnoreCase)))
+                {
+                    await Application.Current.MainPage.DisplayAlert("Already loaded", $"{result.FactionName} is already loaded.", "OK");
+                    return result;
+                }
+
+                Factions.Add(result);
+                foreach (var unit in result.units)
+                    AddUnit(unit);
+
+                return result;
+            }
+            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
+            {
+                await Application.Current.MainPage.DisplayAlert("File loading failed", ex.Message, "OK");
+                return null;
+            }
         }
     }
 }

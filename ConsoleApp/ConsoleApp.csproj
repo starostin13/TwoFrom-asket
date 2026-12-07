@@ -9,6 +9,11 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\RosterGenerator\RosterGenerator.csproj" />
+    <Compile Remove="GameData.cs;GameDataJson.cs;JsonFactionPreview.cs;Unit.cs;Detach.cs;ExperienceLevelData.cs;Weapon.cs;Upgrade.cs;Roster.cs;UnitConfiguration.cs;UnitLimit.cs;RandomRosterBuilder.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Update="BlackTemplars - Copy.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>

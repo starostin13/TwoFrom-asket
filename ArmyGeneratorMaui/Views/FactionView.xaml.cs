@@ -1,48 +1,89 @@
-using ArmyGeneratorMaui.ViewModels;
+#if WINDOWS
+using Windows.Devices.Input;
+#endif
 
 namespace ArmyGeneratorMaui.Views;
 
 public partial class FactionView : ContentView
 {
+    public static readonly BindableProperty ShowCountButtonsProperty = BindableProperty.Create(
+        nameof(ShowCountButtons), typeof(bool), typeof(FactionView), false);
+
+    public bool ShowCountButtons
+    {
+        get => (bool)GetValue(ShowCountButtonsProperty);
+        private set => SetValue(ShowCountButtonsProperty, value);
+    }
+
+#if ANDROID
+    private MainActivity activity;
+#endif
+
 	public FactionView()
 	{
 		InitializeComponent();
+        Loaded += OnLoaded;
+        Unloaded += OnUnloaded;
+        SizeChanged += OnViewSizeChanged;
+	}
 
-        /*var unitsViewModel = new UnitsViewModel();
-        BindingContext = unitsViewModel;*/
-    }
-
-    private void WantThisInRoster(object sender, SwipedEventArgs e)
+    private void OnLoaded(object sender, EventArgs e)
     {
-        Frame g = sender as Frame;
-        if (g.BackgroundColor == Color.Parse("Red"))
-        {
-            g.BackgroundColor = Color.Parse("Transparent");
-        }
-        else
-        {
-            g.BackgroundColor = Color.Parse("green");
-            VerticalStackLayout child = g.Children[0] as VerticalStackLayout;
-            HorizontalStackLayout childhor = child.Children[0] as HorizontalStackLayout;
-            Label label = childhor.Children[0] as Label;
-            Core.AddToWantToRoster(label.Text);
-        }
+#if ANDROID
+        activity = Microsoft.Maui.ApplicationModel.Platform.CurrentActivity as MainActivity;
+        if (activity != null)
+            activity.MouseAvailabilityChanged += OnMouseAvailabilityChanged;
+#endif
+        UpdateCountButtonVisibility();
     }
 
-    private void BlockThisInRoster(object sender, SwipedEventArgs e)
+    private void OnUnloaded(object sender, EventArgs e)
     {
-        Frame g = sender as Frame;
-        if (g.BackgroundColor == Color.Parse("Green"))
+#if ANDROID
+        if (activity != null)
         {
-            g.BackgroundColor = Color.Parse("Transparent");
+            activity.MouseAvailabilityChanged -= OnMouseAvailabilityChanged;
+            activity = null;
         }
-        else
-        {
-            g.BackgroundColor = Color.Parse("Red");
-            VerticalStackLayout child = g.Children[0] as VerticalStackLayout;
-            HorizontalStackLayout childhor = child.Children[0] as HorizontalStackLayout;
-            Label label = childhor.Children[0] as Label;
-            Core.AddToBlockForRoster(label.Text);
-        }
+#endif
     }
+
+    private void OnViewSizeChanged(object sender, EventArgs e) => UpdateCountButtonVisibility();
+
+#if ANDROID
+    private void OnMouseAvailabilityChanged(object sender, EventArgs e) => UpdateCountButtonVisibility();
+#endif
+
+    private void UpdateCountButtonVisibility()
+    {
+#if WINDOWS
+        var hasMouse = new MouseCapabilities().MousePresent != 0;
+        ShowCountButtons = UnitCountButtonVisibility.ShouldShow(hasMouse);
+#elif ANDROID
+        ShowCountButtons = activity != null &&
+                           UnitCountButtonVisibility.ShouldShow(activity.IsMouseConnected);
+#endif
+    }
+
+	private void OnUnitSwiped(object sender, SwipedEventArgs e)
+	{
+        if (ShowCountButtons)
+            return;
+
+		var unit = (Unit)((BindableObject)sender).BindingContext;
+		if (e.Direction == SwipeDirection.Left)
+			unit.IncreaseAvailableCount();
+		else if (e.Direction == SwipeDirection.Right)
+			unit.DecreaseAvailableCount();
+	}
+
+	private void IncreaseCount(object sender, EventArgs e)
+	{
+		((Unit)((BindableObject)sender).BindingContext).IncreaseAvailableCount();
+	}
+
+	private void DecreaseCount(object sender, EventArgs e)
+	{
+		((Unit)((BindableObject)sender).BindingContext).DecreaseAvailableCount();
+	}
 }

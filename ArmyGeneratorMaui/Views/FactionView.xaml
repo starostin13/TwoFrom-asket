@@ -2,31 +2,25 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="ArmyGeneratorMaui.Views.FactionView"
+             x:Name="FactionRoot"
              xmlns:viewModel="using:ArmyGeneratorMaui.ViewModels">
     <VerticalStackLayout>
         <CollectionView ItemsSource="{Binding Units}">
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <SwipeView>
-                        <SwipeView.LeftItems>
-                            <SwipeItem Text="To Roster" BackgroundColor="LightGreen" IconImageSource="dotnet_bot"/>
-                        </SwipeView.LeftItems>
-                        <SwipeView.RightItems>
-                            <SwipeItem Text="Block" BackgroundColor="DarkRed" IconImageSource="dotnet_bot"/>
-                        </SwipeView.RightItems>
-                        <Frame>
-                            <VerticalStackLayout>
-                                <HorizontalStackLayout>
-                                    <Label Text="{Binding Name}"/>
-                                    <Label Text="{Binding Price}"/>
-                                </HorizontalStackLayout>
-                            </VerticalStackLayout>
-                            <Frame.GestureRecognizers>
-                                <SwipeGestureRecognizer Direction="Left" Swiped="WantThisInRoster" />
-                                <SwipeGestureRecognizer Direction="Right" Swiped="BlockThisInRoster" />
-                            </Frame.GestureRecognizers>
-                        </Frame>
-                    </SwipeView>
+                    <Frame>
+                        <Frame.GestureRecognizers>
+                            <SwipeGestureRecognizer Direction="Left" Swiped="OnUnitSwiped" />
+                            <SwipeGestureRecognizer Direction="Right" Swiped="OnUnitSwiped" />
+                        </Frame.GestureRecognizers>
+                        <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+                            <Label Grid.Column="0" Text="{Binding Name}" VerticalOptions="Center" />
+                            <Label Grid.Column="1" Text="{Binding Price}" VerticalOptions="Center" />
+                            <Button Grid.Column="2" Text="−" Clicked="DecreaseCount" IsVisible="{Binding ShowCountButtons, Source={x:Reference FactionRoot}}" SemanticProperties.Description="Decrease available count" />
+                            <Label Grid.Column="3" Text="{Binding AvailableCount}" VerticalOptions="Center" />
+                            <Button Grid.Column="4" Text="+" Clicked="IncreaseCount" IsVisible="{Binding ShowCountButtons, Source={x:Reference FactionRoot}}" SemanticProperties.Description="Increase available count" />
+                        </Grid>
+                    </Frame>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

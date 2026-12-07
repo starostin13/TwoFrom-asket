@@ -55,39 +55,31 @@ namespace ArmyGeneratorMaui
         {
             var newRoster = new Roster();
             var r = new Random();
-            var isRosterHaveFreePoints = true;
-            while (isRosterHaveFreePoints)
+            var availability = new UnitAvailability(mainFaction.units);
+            while (true)
             {
+                var availableUnits = mainFaction.units
+                    .Where(unit => availability.CanUse(unit) && !BlockForRoster.Contains(unit.Name))
+                    .ToList();
+                if (availableUnits.Count == 0)
+                    break;
+
+                var randomUnit = availableUnits[r.Next(availableUnits.Count)];
+                var attachedUnits = randomUnit.LeadedUnits == null
+                    ? new List<Unit>()
+                    : availableUnits.Where(unit => availability.CanUseTogether(randomUnit, unit) &&
+                        randomUnit.LeadedUnits.Any(name => unit.Name.Contains(name, StringComparison.InvariantCultureIgnoreCase)))
+                        .ToList();
+                var attached = attachedUnits.Count > 0 ? attachedUnits[r.Next(attachedUnits.Count)] : null;
                 ExemplarUnit exemplar;
-                var isHaveWantedUnit = WantToRoster.TryPop(out var wantedUnit);
-                var unitsWithoutBlocked = mainFaction.units.Where(except => !BlockForRoster.Contains(except.Name)).ToList();
-                Unit randomUnit = isHaveWantedUnit
-                    ? mainFaction.units.Where(u => u.Name == wantedUnit).FirstOrDefault()
-                    : unitsWithoutBlocked[r.Next(0, unitsWithoutBlocked.Count())];
-                if (randomUnit?.LeadedUnits is not null)
+                if (attached != null)
                 {
-                    var attachedUnits = new List<Unit>();
-                    foreach (var lu in randomUnit.LeadedUnits)
-                        attachedUnits.AddRange(mainFaction.units.Where(mfu => mfu.Name.Contains(lu, StringComparison.InvariantCultureIgnoreCase)));
-
-                    if (attachedUnits.Count > 0)
+                    exemplar = new ExemplarUnit((Unit)randomUnit.Clone(), attached);
+                    var enchCopy = new Stack<(string, int)>(mainFaction.enchasments);
+                    if (enchCopy.Count > 0)
                     {
-                        exemplar = new ExemplarUnit(randomUnit, attachedUnits[r.Next(0, attachedUnits.Count)]);
-
-                        var isAddEnchasment = new Random();
-                        if (isAddEnchasment.NextDouble() < 50)
-                        {
-                            var enchCopy = new Stack<(string, int)>(mainFaction.enchasments);
-                            if (enchCopy.Count > 0)
-                            {
-                                var randomEnch = RandomHelper.PopRandom(enchCopy);
-                                exemplar.AddEnchasment(randomEnch.Item1, randomEnch.Item2);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        exemplar = new ExemplarUnit(randomUnit);
+                        var randomEnch = RandomHelper.PopRandom(enchCopy);
+                        exemplar.AddEnchasment(randomEnch.Item1, randomEnch.Item2);
                     }
                 }
                 else
@@ -95,9 +87,20 @@ namespace ArmyGeneratorMaui
                     exemplar = new ExemplarUnit(randomUnit);
                 }
 
-                isRosterHaveFreePoints = newRoster.AddExemplarIfAcceptable(exemplar);
+                if (!newRoster.AddExemplarIfAcceptable(exemplar))
+                    break;
+
+                availability.Use(randomUnit);
+                if (attached != null)
+                    availability.Use(attached);
             }
             return newRoster;
+        }
+
+        internal static void SetGeneratedRosters(List<Roster> rosters)
+        {
+            GeneratedRosters = rosters;
+            roster = rosters.FirstOrDefault();
         }
 
         internal static void SetCurrentFaction(Faction faction)

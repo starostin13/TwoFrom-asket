@@ -1,10 +1,11 @@
 ﻿namespace UnitRosterGenerator
 {
-    class RandomRosterBuilder
+    public class RandomRosterBuilder
     {
     private static readonly Random random = new();
     private static List<UnitConfiguration> currentRoster = new();
-    private static readonly UnitsLimits unitsLimits = new();
+    private static UnitsLimits unitsLimits = new(Array.Empty<UnitLimit>());
+    private static readonly object generationLock = new();
     private static readonly List<string> bannedUnits = new();
 
         public static Roster BuildRandomRoster(
@@ -13,8 +14,22 @@
             int maxPoints,
             bool allowMultiDetach = false,
             int maxDetachmentPoints = 0,
-            double multiDetachChance = 0.4)
+            double multiDetachChance = 0.4,
+            UnitsLimits? limits = null,
+            IReadOnlyDictionary<string, System.Numerics.BigInteger>? unitCounts = null)
         {
+            lock (generationLock)
+            {
+                unitsLimits = limits ?? new UnitsLimits();
+                return BuildRosterCore(availableUnits, availableDetachments, maxPoints, allowMultiDetach, maxDetachmentPoints, multiDetachChance, unitCounts);
+            }
+        }
+
+        private static Roster BuildRosterCore(List<Unit> availableUnits, List<Detach> availableDetachments,
+            int maxPoints, bool allowMultiDetach, int maxDetachmentPoints, double multiDetachChance,
+            IReadOnlyDictionary<string, System.Numerics.BigInteger>? unitCounts)
+        {
+            if (maxPoints <= 0) throw new ArgumentOutOfRangeException(nameof(maxPoints));
             int currentPoints = 0;
             currentRoster = new List<UnitConfiguration>();
             bannedUnits.Clear();
@@ -28,24 +43,24 @@
 
             while (true)
             {
-                var unit = GetRandomUnit(availableUnits);
-                if (unit == null || bannedUnits.Contains(unit.Name)) continue;
-
-                // Check limits and get adapted model count
-                int? prospectiveModels = GetAdaptedModelCount(unit);
-                if (!prospectiveModels.HasValue) continue; // Limit exhausted, skip unit
-
-                UnitConfiguration unitConfig = GetUnitconfig(selectedDetaches, unit, prospectiveModels.Value);
+                var candidates = availableUnits.Where(u => !bannedUnits.Contains(u.Name) && GetAdaptedModelCount(u).HasValue && AvailableVariants(u, unitCounts).Count > 0).ToList();
+                if (candidates.Count == 0) break;
+                var unit = GetRandomUnit(candidates)!;
+                int prospectiveModels = GetAdaptedModelCount(unit)!.Value;
+                var variants = AvailableVariants(unit, unitCounts);
+                var variant = variants[random.Next(variants.Count)];
+                UnitConfiguration unitConfig = GetUnitconfig(selectedDetaches, unit, prospectiveModels, variant);
                 UnitConfiguration? attachedUnitconfig = null;
 
-                Unit? thisUnitLeadUnit = GetLeadedUnits(unitConfig, availableUnits);
+                Unit? thisUnitLeadUnit = GetLeadedUnits(unitConfig, candidates);
                 if (thisUnitLeadUnit != null)
                 {
-                    // Check limits and get adapted model count for attached unit too
                     int? attachedProspectiveModels = GetAdaptedModelCount(thisUnitLeadUnit);
-                    if (attachedProspectiveModels.HasValue)
+                    var attachedVariants = AvailableVariants(thisUnitLeadUnit, unitCounts, unitConfig);
+                    if (attachedProspectiveModels.HasValue && attachedVariants.Count > 0)
                     {
-                        attachedUnitconfig = GetUnitconfig(selectedDetaches, thisUnitLeadUnit, attachedProspectiveModels.Value);
+                        var remainingModels = RemainingAfterPending(thisUnitLeadUnit, attachedProspectiveModels.Value, unitConfig);
+                        attachedUnitconfig = GetUnitconfig(selectedDetaches, thisUnitLeadUnit, remainingModels, attachedVariants[random.Next(attachedVariants.Count)]);
                     }
                 
                     if (attachedUnitconfig != null && currentPoints + unitConfig.TotalCost + attachedUnitconfig.TotalCost > maxPoints)
@@ -58,6 +73,8 @@
                 {
                     break;
                 }
+                if (unitCounts == null && unitConfig.TotalCost <= 0 && (attachedUnitconfig == null || attachedUnitconfig.TotalCost <= 0))
+                    throw new InvalidOperationException("Cannot generate an unlimited roster with zero-cost units.");
 
                 currentRoster.Add(unitConfig);
                 if (unitConfig.EffectiveMutualExclude.Count > 0)
@@ -78,6 +95,32 @@
             return new Roster(currentRoster, selectedDetach, selectedDetaches);
         }
 
+        private static List<UnitVariant> AvailableVariants(Unit unit, IReadOnlyDictionary<string, System.Numerics.BigInteger>? limits, UnitConfiguration? pending = null)
+        {
+            var variants = unit.HasVariants ? unit.Variants! : new List<UnitVariant> { unit.ResolveVariant(null) };
+            var cap = GetAdaptedModelCount(unit);
+            return variants.Where(variant =>
+            {
+                if (!cap.HasValue || unit.GetMinModels(variant) > RemainingAfterPending(unit, cap.Value, pending))
+                    return false;
+                if (limits == null) return true;
+                var name = unit.GetDisplayName(variant);
+                if (!limits.TryGetValue(name, out var maximum)) return false;
+                var used = currentRoster.Count(config => config.DisplayName == name);
+                if (pending != null && pending.DisplayName == name) used++;
+                return used < maximum;
+            }).ToList();
+        }
+
+        private static int RemainingAfterPending(Unit unit, int cap, UnitConfiguration? pending)
+        {
+            if (pending == null || cap == int.MaxValue) return cap;
+            var sharesTypeLimit = !string.IsNullOrEmpty(unit.ModelType) &&
+                unit.ModelType == pending.Unit.ModelType && unitsLimits.GetMaxLimitByModelType(unit.ModelType).HasValue;
+            var sharesUnitLimit = unit.Name == pending.Unit.Name && unitsLimits.GetMaxLimit(unit.Name).HasValue;
+            return sharesTypeLimit || sharesUnitLimit ? cap - pending.ModelCount : cap;
+        }
+
         static bool IsUnitLimitExceed(string name, int additionalModels = 0)
         {
             int? limit = unitsLimits.GetMaxLimit(name);
@@ -90,9 +133,9 @@
             return currentModels + additionalModels > limit;
         }
 
-    private static UnitConfiguration GetUnitconfig(List<Detach> selectedDetaches, Unit unit, int? modelCountCap = null)
+    private static UnitConfiguration GetUnitconfig(List<Detach> selectedDetaches, Unit unit, int? modelCountCap = null, UnitVariant? variant = null)
         {
-            var selectedVariant = GetRandomVariant(unit);
+            var selectedVariant = variant ?? GetRandomVariant(unit);
             var minModels = unit.GetMinModels(selectedVariant);
             var maxModels = unit.GetMaxModels(selectedVariant);
             var experienceLevel = GetRandomExperienceLevel(unit, selectedVariant);
