@@ -78,7 +78,9 @@ namespace ArmyGeneratorMaui.ViewModels
         {
             try
             {
-                File.WriteAllText(PathToFile, JsonConvert.SerializeObject(Factions));
+                var temporaryPath = PathToFile + ".tmp";
+                File.WriteAllText(temporaryPath, JsonConvert.SerializeObject(Factions));
+                File.Move(temporaryPath, PathToFile, overwrite: true);
             }
             catch (Exception ex)
             {
