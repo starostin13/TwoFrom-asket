@@ -187,7 +187,7 @@ namespace ArmyGeneratorMaui.ViewModels
 
                 return result;
             }
-            catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
+            catch (Exception ex) when (ex is IOException || ex is InvalidDataException || ex is UnauthorizedAccessException || ex is System.Text.Json.JsonException)
             {
                 await Application.Current.MainPage.DisplayAlert("File loading failed", ex.Message, "OK");
                 return null;
