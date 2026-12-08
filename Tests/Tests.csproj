@@ -22,6 +22,6 @@
     <Compile Include="..\ArmyGeneratorMaui\JsonRosterGenerator.cs" Link="JsonRosterGenerator.cs" />
     <Compile Include="..\ArmyGeneratorMaui\Views\UnitCountButtonVisibility.cs" Link="UnitCountButtonVisibility.cs" />
     <ProjectReference Include="..\ConsoleApp\ConsoleApp.csproj" />
-    <None Include="..\ConsoleApp\Data\GreyKnights copy.json" Link="GreyKnights copy.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ConsoleApp\Data\GreyKnights.json" Link="GreyKnights copy.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -53,4 +53,14 @@ public class GameDataJsonTests
         const string json = "{\"Units\":[{\"Name\":\"Squad\",\"ModelCosts\":{}}]}";
         Assert.Throws<JsonException>(() => JsonFactionPreview.Create(GameDataJson.Deserialize(json)));
     }
+
+    [Theory]
+    [InlineData("[null]")]
+    [InlineData("[{\"Name\":\"Detachment\",\"Upgrades\":null}]")]
+    [InlineData("[{\"Name\":\"Detachment\",\"Upgrades\":[null]}]")]
+    public void Preview_RejectsInvalidDetachments(string detachments)
+    {
+        var json = "{\"Units\":[{\"Name\":\"Squad\"}],\"Detachments\":" + detachments + "}";
+        Assert.Throws<JsonException>(() => JsonFactionPreview.Create(GameDataJson.Deserialize(json)));
+    }
 }
