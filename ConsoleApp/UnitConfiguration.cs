@@ -27,7 +27,8 @@ namespace UnitRosterGenerator
             Dictionary<string, int> selectedWeapons,
             Dictionary<string, int> selectedUpgrades,
             bool weaponUpgradeSelected,
-            Detach? selectedDetach)
+            Detach? selectedDetach,
+            int existingUnitCount = 0)
         {
             Unit = unit;
             SelectedVariant = selectedVariant;
@@ -38,11 +39,11 @@ namespace UnitRosterGenerator
             WeaponUpgradeSelected = weaponUpgradeSelected;
 
             // Рассчитываем полную стоимость
-            CalculateTotalCost(selectedDetach); // Передаем selectedDetach для расчета стоимости
+            CalculateTotalCost(selectedDetach, existingUnitCount); // Передаем selectedDetach для расчета стоимости
         }
 
         // Метод для расчета полной стоимости юнита, включая все выбранные апгрейды и модели
-    private void CalculateTotalCost(Detach? selectedDetach)
+    private void CalculateTotalCost(Detach? selectedDetach, int existingUnitCount)
         {
             var modelCosts = Unit.GetModelCosts(SelectedVariant);
             TotalCost = modelCosts?.GetValueOrDefault(ModelCount) ?? ExperienceLevel.BaseCost;
@@ -54,6 +55,11 @@ namespace UnitRosterGenerator
             if (modelCosts == null && ModelCount > minModels)
             {
                 TotalCost += (ModelCount - minModels) * ExperienceLevel.AdditionalModelCost;
+            }
+            if (existingUnitCount > 0 &&
+                Unit.GetSubsequentModelCosts(SelectedVariant)?.TryGetValue(ModelCount, out var subsequentCost) == true)
+            {
+                TotalCost = subsequentCost;
             }
 
             // Добавляем стоимость выбранного оружия

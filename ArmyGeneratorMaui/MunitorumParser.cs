@@ -15,6 +15,7 @@ namespace ArmyGeneratorMaui
         private static readonly Regex ResolveScript = new(@"\$RS\(""(S:[^""]+)"",""(P:[^""]+)""\)", RegexOptions.Compiled);
         private static readonly Regex Points = new(@"(\d+)\s*pts", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex ModelCount = new(@"^(\d+)\s+models?$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        private static readonly Regex SubsequentCosts = new(@"^YOUR\s+2ND\s*\+\s+UNIT\s+COSTS", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly HashSet<string> SmallWords = new(StringComparer.OrdinalIgnoreCase) { "of", "the", "in", "and", "on", "to", "a" };
 
         internal static List<MunitorumFactionLink> ParseFactionLinks(string html, Uri baseUri)
@@ -97,7 +98,7 @@ namespace ArmyGeneratorMaui
             if (section == null)
                 return result;
 
-            var parsed = new List<(string Name, List<(int Models, int Cost)> Costs, List<string> Lead, List<Dictionary<string, object>> Weapons)>();
+            var parsed = new List<(string Name, List<(int Models, int Cost)> Costs, List<(int Models, int Cost)> SubsequentCosts, List<string> Lead, List<Dictionary<string, object>> Weapons)>();
             foreach (var block in section.Descendants("div"))
             {
                 var children = block.ChildNodes.Where(n => n.Name == "div").ToList();
@@ -106,6 +107,7 @@ namespace ArmyGeneratorMaui
 
                 var name = Text(children[0]);
                 var costs = new List<(int, int)>();
+                var subsequentCosts = new List<(int, int)>();
                 var lead = new List<string>();
                 var weapons = new List<Dictionary<string, object>>();
                 var firstCostsTaken = false;
@@ -114,10 +116,12 @@ namespace ArmyGeneratorMaui
                     var header = Text(child.SelectSingleNode("./div"));
                     if (header.StartsWith("YOUR", StringComparison.OrdinalIgnoreCase))
                     {
-                        // "YOUR 2ND + UNIT COSTS" is a discounted price for extra copies; the first one is used
-                        if (firstCostsTaken)
+                        var isSubsequent = SubsequentCosts.IsMatch(header);
+                        if (!isSubsequent && firstCostsTaken)
                             continue;
-                        firstCostsTaken = true;
+                        if (!isSubsequent)
+                            firstCostsTaken = true;
+                        var target = isSubsequent ? subsequentCosts : costs;
                         foreach (var li in child.Descendants("li"))
                         {
                             var spans = li.Descendants("span").ToList();
@@ -127,7 +131,7 @@ namespace ArmyGeneratorMaui
                             if (!points.Success)
                                 continue;
                             var count = ModelCount.Match(Text(spans[0]));
-                            costs.Add((count.Success ? int.Parse(count.Groups[1].Value) : 1, int.Parse(points.Groups[1].Value)));
+                            target.Add((count.Success ? int.Parse(count.Groups[1].Value) : 1, int.Parse(points.Groups[1].Value)));
                         }
                     }
                     else if (header.StartsWith("WARGEAR", StringComparison.OrdinalIgnoreCase))
@@ -158,7 +162,7 @@ namespace ArmyGeneratorMaui
                 }
 
                 if (name.Length > 0 && costs.Count > 0)
-                    parsed.Add((name, costs, lead, weapons));
+                    parsed.Add((name, costs, subsequentCosts, lead, weapons));
             }
 
             var canonical = parsed
@@ -180,6 +184,13 @@ namespace ArmyGeneratorMaui
                 {
                     entry["MinModels"] = 1;
                     entry["MaxModels"] = 1;
+                }
+                if (unit.SubsequentCosts.Count > 0)
+                {
+                    // Fixed-size units are represented as one model regardless of their actual size.
+                    entry["SubsequentModelCosts"] = unit.SubsequentCosts.ToDictionary(
+                        c => (costs.Count == 1 && c.Models == costs[0].Models ? 1 : c.Models).ToString(CultureInfo.InvariantCulture),
+                        c => c.Cost);
                 }
                 entry["Experience"] = new[]
                 {
@@ -209,13 +220,15 @@ namespace ArmyGeneratorMaui
             {
                 var title = block.SelectSingleNode("./div[span][1]");
                 var enhancements = block.SelectNodes("./div[div[1][normalize-space(.)='ENHANCEMENTS']]/ul/li");
-                if (title == null || enhancements == null || block.ParentNode == null)
+                if (title == null || block.ParentNode == null)
                     continue;
 
                 var spans = title.Elements("span").ToList();
                 var dp = Regex.Match(Text(spans.Last()), @"(\d+)\s*DP", RegexOptions.IgnoreCase);
+                if (enhancements == null && !dp.Success)
+                    continue;
                 var upgrades = new List<Dictionary<string, object>>();
-                foreach (var li in enhancements)
+                foreach (var li in enhancements ?? Enumerable.Empty<HtmlNode>())
                 {
                     var itemSpans = li.Descendants("span").ToList();
                     if (itemSpans.Count < 2)
