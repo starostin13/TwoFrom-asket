@@ -3,13 +3,25 @@
     <TargetFramework>net9.0</TargetFramework>
     <IsPackable>false</IsPackable>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit" Version="2.6.6" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.5.6" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.10.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="HtmlAgilityPack" Version="1.11.72" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\ArmyGeneratorMaui\ArmyHelpers\Unit.cs" Link="MauiUnit.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\ArmyHelpers\UnitAvailability.cs" Link="UnitAvailability.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\ArmyHelpers\Roster.cs" Link="MauiRoster.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\ArmyHelpers\ExemplarUnit.cs" Link="MauiExemplarUnit.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\JsonFactionReader.cs" Link="JsonFactionReader.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\MunitorumParser.cs" Link="MunitorumParser.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\JsonRosterGenerator.cs" Link="JsonRosterGenerator.cs" />
+    <Compile Include="..\ArmyGeneratorMaui\Views\UnitCountButtonVisibility.cs" Link="UnitCountButtonVisibility.cs" />
     <ProjectReference Include="..\ConsoleApp\ConsoleApp.csproj" />
+    <None Include="..\ConsoleApp\Data\GreyKnights.json" Link="GreyKnights copy.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -24,6 +24,7 @@ namespace ArmyGeneratorMaui
                 Timestamp = DateTime.Now,
                 MaxSize = roster.MaxSize,
                 Price = roster.Price,
+                roster.Detachments,
                 Units = roster.ArmyList.Select(u => new
                 {
                     u.Name,
@@ -88,7 +89,10 @@ namespace ArmyGeneratorMaui
                 string json = File.ReadAllText(filePath);
                 var rosterData = JsonConvert.DeserializeObject<dynamic>(json);
                 
-                var roster = new Roster((int)rosterData["MaxSize"]);
+                var roster = new Roster((int)rosterData["MaxSize"])
+                {
+                    Detachments = (string)rosterData["Detachments"] ?? string.Empty
+                };
                 var units = rosterData["Units"] as Newtonsoft.Json.Linq.JArray;
                 
                 foreach (var unitData in units)

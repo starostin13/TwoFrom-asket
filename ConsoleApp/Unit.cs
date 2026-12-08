@@ -10,6 +10,7 @@ namespace UnitRosterGenerator
         public int? MinModels { get; set; }
         public int? MaxModels { get; set; }
         public Dictionary<int, int>? ModelCosts { get; set; }
+        public Dictionary<int, int>? SubsequentModelCosts { get; set; }
         public List<ExperienceLevelData>? Experience { get; set; }
         public List<Weapon>? Weapons { get; set; }
         public List<Upgrade>? Upgrade { get; set; }
@@ -52,6 +53,7 @@ namespace UnitRosterGenerator
         public int MinModels { get; set; }
         public int MaxModels { get; set; }
         public Dictionary<int, int>? ModelCosts { get; set; }
+        public Dictionary<int, int>? SubsequentModelCosts { get; set; }
         public List<ExperienceLevelData> Experience { get; set; } = new();
         public List<Weapon>? Weapons { get; set; }
         public List<Upgrade>? Upgrade { get; set; }
@@ -113,6 +115,7 @@ namespace UnitRosterGenerator
                 MinModels = MinModels,
                 MaxModels = MaxModels,
                 ModelCosts = ModelCosts,
+                SubsequentModelCosts = SubsequentModelCosts,
                 Experience = Experience,
                 Weapons = Weapons,
                 Upgrade = Upgrade,
@@ -130,6 +133,9 @@ namespace UnitRosterGenerator
 
         public Dictionary<int, int>? GetModelCosts(UnitVariant variant)
             => variant.ModelCosts ?? ModelCosts;
+
+        public Dictionary<int, int>? GetSubsequentModelCosts(UnitVariant variant)
+            => variant.SubsequentModelCosts ?? SubsequentModelCosts;
 
         public List<ExperienceLevelData> GetExperience(UnitVariant variant)
             => variant.Experience ?? Experience;

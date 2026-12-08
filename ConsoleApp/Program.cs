@@ -10,7 +10,7 @@ namespace UnitRosterGenerator
         static GameData? LoadGameDataFromJson(string filePath)
         {
             string json = File.ReadAllText(filePath);
-            return JsonSerializer.Deserialize<GameData>(json);
+            return GameDataJson.Deserialize(json);
         }
 
         static int GetDetachmentPointLimit(int maxPoints)

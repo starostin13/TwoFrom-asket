@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+	<TargetFramework>net8.0</TargetFramework>
+	<ImplicitUsings>enable</ImplicitUsings>
+	<Nullable>enable</Nullable>
+	<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+	<Compile Include="..\ConsoleApp\GameData.cs" />
+	<Compile Include="..\ConsoleApp\GameDataJson.cs" />
+	<Compile Include="..\ConsoleApp\JsonFactionPreview.cs" />
+	<Compile Include="..\ConsoleApp\Unit.cs" />
+	<Compile Include="..\ConsoleApp\Detach.cs" />
+	<Compile Include="..\ConsoleApp\ExperienceLevelData.cs" />
+	<Compile Include="..\ConsoleApp\Weapon.cs" />
+	<Compile Include="..\ConsoleApp\Upgrade.cs" />
+	<Compile Include="..\ConsoleApp\Roster.cs" />
+	<Compile Include="..\ConsoleApp\UnitConfiguration.cs" />
+	<Compile Include="..\ConsoleApp\UnitLimit.cs" />
+	<Compile Include="..\ConsoleApp\RandomRosterBuilder.cs" />
+  </ItemGroup>
+</Project>

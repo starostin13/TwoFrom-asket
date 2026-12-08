@@ -13,28 +13,26 @@
             Spacing="25"
             Padding="30,0"
             VerticalOptions="Center">
+            <Label Text="Check the factions to use in generation" />
             <CollectionView ItemsSource="{Binding Factions}"
-                            SelectionMode="Multiple"
-                            SelectedItems="{Binding SelectedFactions}"
-                            SelectionChangedCommand="{Binding SwitchSelectionCommand}"
-                            >
+                            SelectionMode="None">
                 <CollectionView.ItemTemplate>
-                    <DataTemplate>
-                        <Grid Padding="10">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <Label x:DataType="armyGeneratorMaui:Faction" Text="{Binding FactionName}" Grid.Column="1" Grid.Row="1"/>
-                        </Grid>
+                    <DataTemplate x:DataType="armyGeneratorMaui:Faction">
+                        <VerticalStackLayout>
+                            <Grid ColumnDefinitions="Auto,*,Auto" Padding="10" ColumnSpacing="8">
+                                <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected}" VerticalOptions="Center" />
+                                <Label Grid.Column="1" Text="{Binding FactionName}" VerticalOptions="Center" />
+                                <Label Grid.Column="2" Text="{Binding ExpanderGlyph}" VerticalOptions="Center" />
+                                <Grid.GestureRecognizers>
+                                    <TapGestureRecognizer Tapped="OnFactionHeaderTapped" />
+                                </Grid.GestureRecognizers>
+                            </Grid>
+                            <customViews:FactionView IsVisible="{Binding IsExpanded}" />
+                        </VerticalStackLayout>
                     </DataTemplate>
                 </CollectionView.ItemTemplate>
             </CollectionView>
-            <StackLayout>
-                <customViews:FactionView x:Name="FW"/>
-            </StackLayout>
+            <ActivityIndicator IsRunning="{Binding UploadIndexFileCommand.IsRunning}"/>
             <ActivityIndicator IsRunning="False" x:Name="BusyIndicator"/>
             <Label
                 Text="Pick the file"
@@ -46,9 +44,16 @@
                 x:Name="CounterBtn"
                 Text="Upload the file"
                 SemanticProperties.Hint="Show the Open File Dialog"
-                Clicked="OnCounterClicked"
                 HorizontalOptions="Center" 
                 Command="{Binding UploadIndexFileCommand}"/>
+
+            <ActivityIndicator IsRunning="{Binding ImportFromMunitorumCommand.IsRunning}"/>
+            <Button
+                x:Name="ImportMunitorumBtn"
+                Text="Import from online Munitorum"
+                HorizontalOptions="Center"
+                Command="{Binding ImportFromMunitorumCommand}"/>
+            <Label Text="{Binding ImportStatus}" HorizontalOptions="Center"/>
 
             <Entry Placeholder="2000 pts" Text="{Binding MaxSizeOfRoster}"/>
 

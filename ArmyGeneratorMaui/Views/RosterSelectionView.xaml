@@ -3,76 +3,80 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="ArmyGeneratorMaui.Views.RosterSelectionView"
              Title="Select Roster">
-    
-    <VerticalStackLayout Padding="20" Spacing="20">
-        
-        <Label Text="Generated Rosters" 
-               FontSize="24" 
+    <Grid Padding="20" RowDefinitions="Auto,*,Auto" RowSpacing="20">
+        <Label Grid.Row="0"
+               Text="Generated Rosters"
+               FontSize="24"
                FontAttributes="Bold"
                HorizontalTextAlignment="Center"/>
-        
-        <CarouselView ItemsSource="{Binding Rosters}"
-                      CurrentItemChangedCommand="{Binding RosterSelectedCommand}"
-                      CurrentItemChangedCommandParameter="{Binding CurrentItem, Source={RelativeSource Self}}"
-                      Loop="False"
-                      HorizontalScrollBarVisibility="Always">
-            <CarouselView.ItemTemplate>
+
+        <CollectionView Grid.Row="1"
+                        ItemsSource="{Binding Rosters}"
+                        SelectedItem="{Binding SelectedRoster, Mode=TwoWay}"
+                        SelectionMode="Single">
+            <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <VerticalStackLayout Padding="10" Spacing="10" BackgroundColor="#F0F0F0">
-                        <Label Text="{Binding ., StringFormat='Roster - {0:N0} pts'}" 
-                               FontSize="18" 
-                               FontAttributes="Bold"/>
-                        <CollectionView ItemsSource="{Binding ArmyList}" SelectionMode="None">
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate>
-                                    <Grid Padding="10" ColumnSpacing="10">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="60"/>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        
-                                        <Label Grid.Column="0"
-                                               Text="{Binding Price}" 
-                                               FontAttributes="Bold"
-                                               VerticalTextAlignment="Center"
-                                               FontSize="14"/>
-                                        
-                                        <Label Grid.Column="1"
-                                               Text="{Binding Name}" 
-                                               FontSize="12"
-                                               VerticalTextAlignment="Center"/>
-                                        
-                                        <Label Grid.Column="2"
-                                               Text="{Binding Enchasment}" 
-                                               FontSize="10"
-                                               FontAttributes="Italic"
-                                               VerticalTextAlignment="Center"
-                                               TextColor="#666666"/>
-                                    </Grid>
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-                        </CollectionView>
-                    </VerticalStackLayout>
+                    <Border Stroke="#D0D0D0"
+                            StrokeShape="RoundRectangle 8"
+                            Padding="12"
+                            Margin="0,0,0,10"
+                            BackgroundColor="#F0F0F0">
+                        <VerticalStackLayout Spacing="8">
+                            <Label Text="{Binding Price, StringFormat='Roster - {0:N0} pts'}"
+                                   FontSize="18"
+                                   FontAttributes="Bold"/>
+                            <Label Text="{Binding Detachments, StringFormat='Detachment: {0}'}"/>
+                            <Button Text="Copy to clipboard"
+                                    HorizontalOptions="Start"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type ContentPage}}, Path=BindingContext.CopyRosterCommand}"
+                                    CommandParameter="{Binding .}"/>
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding ArmyList}"
+                                                 Spacing="4">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Padding="6" ColumnSpacing="10">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="60"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Label Grid.Column="0"
+                                                   Text="{Binding Price}"
+                                                   FontAttributes="Bold"
+                                                   VerticalTextAlignment="Center"
+                                                   FontSize="14"/>
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding Name}"
+                                                   FontSize="12"
+                                                   VerticalTextAlignment="Center"/>
+                                            <Label Grid.Column="2"
+                                                   Text="{Binding Enchasment}"
+                                                   FontSize="10"
+                                                   FontAttributes="Italic"
+                                                   VerticalTextAlignment="Center"
+                                                   TextColor="#666666"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+                    </Border>
                 </DataTemplate>
-            </CarouselView.ItemTemplate>
-        </CarouselView>
-        
-        <VerticalStackLayout Spacing="10">
-            <Label x:Name="RosterStats" 
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <VerticalStackLayout Grid.Row="2" Spacing="10">
+            <Label x:Name="RosterStats"
                    FontSize="14"
                    HorizontalTextAlignment="Center"/>
-            
             <HorizontalStackLayout Spacing="10" HorizontalOptions="Center">
-                <Button Text="Save Selected" 
+                <Button Text="Save Selected"
                         Command="{Binding SaveAndNameRosterCommand}"
                         Padding="20,10"/>
-                <Button Text="Cancel" 
+                <Button Text="Cancel"
                         Command="{Binding CancelCommand}"
                         Padding="20,10"/>
             </HorizontalStackLayout>
         </VerticalStackLayout>
-        
-    </VerticalStackLayout>
-    
+    </Grid>
 </ContentPage>
