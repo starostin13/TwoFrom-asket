@@ -11,6 +11,9 @@ namespace UnitRosterGenerator
             if (data?.Units == null || data.Units.Count == 0 || data.Detachments == null)
                 throw new JsonException("The faction must contain units and a valid Detachments array.");
 
+            if (data.Detachments.Any(d => d == null || d.Upgrades == null || d.Upgrades.Any(u => u == null)))
+                throw new JsonException("The faction contains invalid detachments or upgrades.");
+
             var result = new List<JsonUnitPreview>();
             foreach (var unit in data.Units)
             {

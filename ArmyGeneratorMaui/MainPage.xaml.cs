@@ -83,6 +83,11 @@ namespace ArmyGeneratorMaui
                 await DisplayAlert("Select faction", "Check at least one faction before generating a roster.", "OK");
                 return;
             }
+            if (checkedFactions.Count > 1 && checkedFactions.Any(f => f.SourceJson == null))
+            {
+                await DisplayAlert("Cannot combine factions", "Combining factions requires JSON data for every selected faction. Select only JSON factions, or select a single non-JSON faction.", "OK");
+                return;
+            }
             var faction = checkedFactions.Count == 1 ? checkedFactions[0] : MergeFactions(checkedFactions);
             if (faction == null)
             {

@@ -22,6 +22,6 @@
     <Compile Include="..\ArmyGeneratorMaui\JsonRosterGenerator.cs" Link="JsonRosterGenerator.cs" />
     <None Include="..\ArmyGeneratorMaui\Views\FactionView.xaml" Link="FactionView.xaml" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\ConsoleApp\ConsoleApp.csproj" />
-    <None Include="..\ConsoleApp\Data\GreyKnights copy.json" Link="GreyKnights copy.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\ConsoleApp\Data\GreyKnights.json" Link="GreyKnights copy.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

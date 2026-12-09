@@ -8,7 +8,7 @@ namespace ArmyGeneratorMaui
 
         internal static async Task<(int Imported, List<string> Failed)> ImportAllAsync(Func<Faction, Task> onFaction, IProgress<string> progress, CancellationToken cancellationToken = default)
         {
-            using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+            using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(60) };
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (compatible; ArmyGenerator)");
 
             progress?.Report("Loading faction list...");
@@ -38,10 +38,29 @@ namespace ArmyGeneratorMaui
             return (imported, failed);
         }
 
-        private static async Task<string> GetHtmlAsync(HttpClient client, Uri uri, CancellationToken cancellationToken)
+        internal static async Task<string> GetHtmlAsync(HttpClient client, Uri uri, CancellationToken cancellationToken)
         {
-            var bytes = await client.GetByteArrayAsync(uri, cancellationToken);
-            return Encoding.UTF8.GetString(bytes);
+            const int maxRedirects = 10;
+            for (var redirects = 0; ; redirects++)
+            {
+                if (!uri.IsAbsoluteUri || uri.Scheme != Uri.UriSchemeHttps ||
+                    !string.Equals(uri.Host, IndexUri.Host, StringComparison.OrdinalIgnoreCase) ||
+                    uri.Port != IndexUri.Port || uri.UserInfo.Length != 0)
+                    throw new InvalidDataException("Munitorum URL is outside the configured HTTPS origin.");
+
+                using var response = await client.GetAsync(uri, cancellationToken);
+                var status = (int)response.StatusCode;
+                if (status is 300 or 301 or 302 or 303 or 307 or 308)
+                {
+                    if (redirects >= maxRedirects || response.Headers.Location == null)
+                        throw new InvalidDataException("Invalid or excessive Munitorum redirects.");
+                    uri = new Uri(uri, response.Headers.Location);
+                    continue;
+                }
+
+                response.EnsureSuccessStatusCode();
+                return Encoding.UTF8.GetString(await response.Content.ReadAsByteArrayAsync(cancellationToken));
+            }
         }
     }
 }

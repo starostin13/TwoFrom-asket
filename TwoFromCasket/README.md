@@ -3,20 +3,17 @@ Tired of the building roster for Warhammer 40K again and again? Need advice whic
 
 ## Building the MAUI Android APK
 
-The MAUI Android project is in `ArmyGeneratorMaui`. With the .NET 10 Android workload and Android API 36 installed, run this from the repository root:
+The MAUI Android project is in `ArmyGeneratorMaui`. Install the .NET 9 SDK selected by `global.json`, the `maui-android` workload, and Android API 34. Run this from the repository root:
 
 ```powershell
 dotnet publish .\ArmyGeneratorMaui\ArmyGeneratorMaui.csproj `
-	-f net10.0-android `
-	-p:TargetFrameworks=net10.0-android `
+	-f net8.0-android34.0 `
 	-c Debug
 ```
 
-The `TargetFrameworks` override is needed in this environment because the project currently targets .NET 8, while the installed MAUI Android workload is .NET 10.
-
 The signed APK is written to:
 
-`ArmyGeneratorMaui\bin\Debug\net10.0-android\publish\com.companyname.armygeneratormaui-Signed.apk`
+`ArmyGeneratorMaui\bin\Debug\net8.0-android34.0\publish\com.companyname.armygeneratormaui-Signed.apk`
 
 ## Running the console application
 
