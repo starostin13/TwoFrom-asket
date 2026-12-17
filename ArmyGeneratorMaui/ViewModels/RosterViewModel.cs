@@ -25,6 +25,12 @@ namespace ArmyGeneratorMaui.ViewModels
             LoadCurrentRoster();
         }
 
+        public void Refresh()
+        {
+            LoadSavedRosters();
+            LoadCurrentRoster();
+        }
+
         private void LoadSavedRosters()
         {
             SavedRosters.Clear();

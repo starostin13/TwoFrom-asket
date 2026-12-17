@@ -8,6 +8,7 @@ public class Roster
     public CompulsoryType compulsoryType;
 
     public int MaxSize { get; }
+    public string Detachments { get; set; } = string.Empty;
 
     private List<ExemplarUnit> armyList;
 

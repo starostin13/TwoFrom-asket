@@ -2,31 +2,30 @@
 <ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="ArmyGeneratorMaui.Views.FactionView"
+             x:Name="FactionRoot"
              xmlns:viewModel="using:ArmyGeneratorMaui.ViewModels">
     <VerticalStackLayout>
         <CollectionView ItemsSource="{Binding Units}">
+            <CollectionView.ItemsLayout>
+                <LinearItemsLayout Orientation="Vertical" ItemSpacing="4" />
+            </CollectionView.ItemsLayout>
             <CollectionView.ItemTemplate>
                 <DataTemplate>
-                    <SwipeView>
-                        <SwipeView.LeftItems>
-                            <SwipeItem Text="To Roster" BackgroundColor="LightGreen" IconImageSource="dotnet_bot"/>
-                        </SwipeView.LeftItems>
-                        <SwipeView.RightItems>
-                            <SwipeItem Text="Block" BackgroundColor="DarkRed" IconImageSource="dotnet_bot"/>
-                        </SwipeView.RightItems>
-                        <Frame>
-                            <VerticalStackLayout>
-                                <HorizontalStackLayout>
-                                    <Label Text="{Binding Name}"/>
-                                    <Label Text="{Binding Price}"/>
-                                </HorizontalStackLayout>
-                            </VerticalStackLayout>
-                            <Frame.GestureRecognizers>
-                                <SwipeGestureRecognizer Direction="Left" Swiped="WantThisInRoster" />
-                                <SwipeGestureRecognizer Direction="Right" Swiped="BlockThisInRoster" />
-                            </Frame.GestureRecognizers>
-                        </Frame>
-                    </SwipeView>
+                    <VerticalStackLayout BackgroundColor="{AppThemeBinding Light={StaticResource SurfaceLight}, Dark={StaticResource SurfaceDark}}">
+                        <VerticalStackLayout.GestureRecognizers>
+                            <SwipeGestureRecognizer Direction="Left" Swiped="OnUnitSwiped" />
+                            <SwipeGestureRecognizer Direction="Right" Swiped="OnUnitSwiped" />
+                        </VerticalStackLayout.GestureRecognizers>
+                        <Grid Style="{StaticResource UnitHeaderStyle}" ColumnDefinitions="*,Auto">
+                            <Label Text="{Binding Name}" Style="{StaticResource UnitNameStyle}" />
+                            <Label Grid.Column="1" Text="{Binding Price, StringFormat='{0} pts'}" Style="{StaticResource UnitPointsStyle}" />
+                        </Grid>
+                        <HorizontalStackLayout Padding="8,4" Spacing="8" HorizontalOptions="End">
+                            <Button Text="−" Clicked="DecreaseCount" SemanticProperties.Description="Decrease available count" />
+                            <Label Text="{Binding AvailableCount}" VerticalOptions="Center" />
+                            <Button Text="+" Clicked="IncreaseCount" SemanticProperties.Description="Increase available count" />
+                        </HorizontalStackLayout>
+                    </VerticalStackLayout>
                 </DataTemplate>
             </CollectionView.ItemTemplate>
         </CollectionView>

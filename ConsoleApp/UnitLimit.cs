@@ -26,6 +26,11 @@ public class UnitsLimits
 {
     public List<UnitLimit> Limits { get; set; } = new List<UnitLimit>();
 
+    public UnitsLimits(IEnumerable<UnitLimit> limits)
+    {
+        Limits = limits.ToList();
+    }
+
     public UnitsLimits()
     {
         var candidates = new[]

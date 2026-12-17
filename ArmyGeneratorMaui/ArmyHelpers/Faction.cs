@@ -4,13 +4,51 @@ using System.Xml.Serialization;
 
 namespace ArmyGeneratorMaui
 {
-    public class Faction
+    public class Faction : System.ComponentModel.INotifyPropertyChanged
     {
         public List<Unit> units = new List<Unit>();
         public Stack<(string, int)> enchasments = new Stack<(string, int)>();
         public string FactionName { get; set; }
         public string factionSide;
+        public string SourceJson { get; set; }
         private string fullPath;
+        private bool isSelected;
+        private bool isExpanded;
+
+        public event System.ComponentModel.PropertyChangedEventHandler PropertyChanged;
+
+        // Checked factions take part in roster generation
+        public bool IsSelected
+        {
+            get => isSelected;
+            set
+            {
+                if (isSelected == value)
+                    return;
+                isSelected = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsSelected)));
+            }
+        }
+
+        [Newtonsoft.Json.JsonIgnore]
+        public bool IsExpanded
+        {
+            get => isExpanded;
+            set
+            {
+                if (isExpanded == value)
+                    return;
+                isExpanded = value;
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(IsExpanded)));
+                PropertyChanged?.Invoke(this, new System.ComponentModel.PropertyChangedEventArgs(nameof(ExpanderGlyph)));
+            }
+        }
+
+        [Newtonsoft.Json.JsonIgnore]
+        public string ExpanderGlyph => IsExpanded ? "▼" : "▶";
+
+        [Newtonsoft.Json.JsonIgnore]
+        public List<Unit> Units => units;
 
         public Faction() { }
 

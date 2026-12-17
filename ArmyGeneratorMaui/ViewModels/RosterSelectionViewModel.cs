@@ -33,12 +33,6 @@ namespace ArmyGeneratorMaui.ViewModels
         }
 
         [RelayCommand]
-        private void RosterSelected(Roster roster)
-        {
-            SelectedRoster = roster;
-        }
-
-        [RelayCommand]
         private async Task SaveRoster()
         {
             if (SelectedRoster != null)
@@ -72,6 +66,14 @@ namespace ArmyGeneratorMaui.ViewModels
                 Core.Roster = SelectedRoster;
                 await Shell.Current.GoToAsync("..");
             }
+        }
+
+        [RelayCommand]
+        private async Task CopyRoster(Roster roster)
+        {
+            if (roster == null) return;
+            await Clipboard.Default.SetTextAsync(Export.RosterExporter.ToText(roster));
+            await Application.Current.MainPage.DisplayAlert("Copied", "Roster copied to clipboard", "OK");
         }
 
         [RelayCommand]
