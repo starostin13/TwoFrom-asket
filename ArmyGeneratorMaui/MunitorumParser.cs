@@ -105,7 +105,7 @@ namespace ArmyGeneratorMaui
                 if (children.Count < 2 || !IsCostBlock(children[1]))
                     continue;
 
-                var name = Text(children[0]).Trim({'▼','▲',' '});
+                var name = Text(children[0]).Trim(['▼', '▲', ' ']);
                 var costs = new List<(int, int)>();
                 var subsequentCosts = new List<(int, int)>();
                 var lead = new List<string>();
